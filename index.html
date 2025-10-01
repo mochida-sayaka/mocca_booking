@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宿泊予約 - 加計呂麻島 Mocca</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 40px;
+            border-radius: 10px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .section {
+            background: white;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        /* カレンダースタイル */
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-top: 20px;
+        }
+        
+        .calendar-header {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            background-color: #667eea;
+            color: white;
+            border-radius: 5px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .calendar-day:hover {
+            transform: scale(1.05);
+        }
+        
+        .calendar-day.available {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .calendar-day.available:hover {
+            background-color: #c3e6cb;
+        }
+        
+        .calendar-day.booked {
+            background-color: #f8d7da;
+            color: #721c24;
+            cursor: not-allowed;
+        }
+        
+        .calendar-day.past {
+            background-color: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        
+        .month-selector {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .month-selector button {
+            padding: 10px 20px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s;
+        }
+        
+        .month-selector button:hover {
+            background-color: #5568d3;
+        }
+        
+        .month-selector button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .current-month {
+            font-size: 1.5em;
+            font-weight: bold;
+            min-width: 200px;
+            text-align: center;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        
+        /* フォームセクション */
+        .form-container {
+            width: 100%;
+        }
+        
+        iframe {
+            width: 100%;
+            min-height: 800px;
+            border: none;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .calendar {
+                gap: 3px;
+            }
+            
+            .calendar-day {
+                font-size: 0.9em;
+            }
+            
+            .legend {
+                gap: 15px;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>宿泊予約</h1>
+            <p class="subtitle">加計呂麻島 Mocca</p>
+        </header>
+        
+        <!-- 空き状況カレンダー -->
+        <div class="section">
+            <h2>📅 空き状況カレンダー</h2>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #d4edda;"></div>
+                    <span>空室あり</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #f8d7da;"></div>
+                    <span>満室</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #e9ecef;"></div>
+                    <span>過去の日付</span>
+                </div>
+            </div>
+            
+            <div class="month-selector">
+                <button id="prevMonth">← 前月</button>
+                <div class="current-month" id="currentMonth">2025年1月</div>
+                <button id="nextMonth">次月 →</button>
+            </div>
+            
+            <div id="calendarContainer">
+                <div class="loading">空き状況を読み込み中...</div>
+            </div>
+        </div>
+        
+        <!-- 予約フォーム -->
+        <div class="section">
+            <h2>📝 予約フォーム</h2>
+            <p style="margin-bottom: 20px; color: #666;">
+                下記フォームに必要事項をご記入の上、送信してください。<br>
+                確認メールが自動送信されますので、ご確認をお願いいたします。
+            </p>
+            <div class="form-container">
+                <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfhcUo1E1pMZA0WhO98xCMmaXgN6cTaga1Cp-qQhAJeY6ascA/viewform?embedded=true" frameborder="0">読み込んでいます…</iframe>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ====================================
+        // 設定
+        // ====================================
+        const API_URL = 'https://script.google.com/macros/s/AKfycbwM1l1EsFW-H7xR0_a4ndYgG7ZRnpprZ4JynJi_cuP_mqojRDbAVStbdmitzuBEhX9P/exec';
+        
+        let availabilityData = {};
+        let currentDate = new Date();
+        
+        // ====================================
+        // 初期化
+        // ====================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAvailability();
+            
+            document.getElementById('prevMonth').addEventListener('click', () => {
+                currentDate.setMonth(currentDate.getMonth() - 1);
+                renderCalendar();
+            });
+            
+            document.getElementById('nextMonth').addEventListener('click', () => {
+                currentDate.setMonth(currentDate.getMonth() + 1);
+                renderCalendar();
+            });
+        });
+        
+        // ====================================
+        // 空き状況データを読み込み
+        // ====================================
+        async function loadAvailability() {
+            try {
+                const response = await fetch(API_URL);
+                const result = await response.json();
+                
+                if (result.success) {
+                    availabilityData = result.data;
+                    renderCalendar();
+                } else {
+                    showError('空き状況の取得に失敗しました: ' + result.error);
+                }
+            } catch (error) {
+                showError('空き状況の取得に失敗しました: ' + error.message);
+            }
+        }
+        
+        // ====================================
+        // カレンダーを描画
+        // ====================================
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            // 月の表示を更新
+            document.getElementById('currentMonth').textContent = `${year}年${month + 1}月`;
+            
+            // 前月ボタンの制御（今月より前は無効）
+            const today = new Date();
+            const prevMonthButton = document.getElementById('prevMonth');
+            if (year === today.getFullYear() && month === today.getMonth()) {
+                prevMonthButton.disabled = true;
+            } else {
+                prevMonthButton.disabled = false;
+            }
+            
+            // カレンダーのHTML生成
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDay = firstDay.getDay(); // 0 = 日曜日
+            const daysInMonth = lastDay.getDate();
+            
+            let html = '';
+            
+            // 曜日ヘッダー
+            const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+            dayNames.forEach(day => {
+                html += `<div class="calendar-header">${day}</div>`;
+            });
+            
+            // 前月の日付（空白）
+            for (let i = 0; i < startDay; i++) {
+                html += '<div class="calendar-day other-month"></div>';
+            }
+            
+            // 今月の日付
+            const todayStr = formatDate(today);
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const dateStr = formatDate(date);
+                
+                let className = 'calendar-day';
+                let status = '';
+                
+                // 過去の日付
+                if (date < today) {
+                    className += ' past';
+                    status = '';
+                }
+                // 空き状況をチェック
+                else if (availabilityData[dateStr] === 'available') {
+                    className += ' available';
+                    status = '⭕';
+                } else if (availabilityData[dateStr] === 'booked') {
+                    className += ' booked';
+                    status = '✕';
+                } else {
+                    className += ' available';
+                    status = '⭕';
+                }
+                
+                html += `<div class="${className}"><div>${day}</div><div style="font-size:0.8em">${status}</div></div>`;
+            }
+            
+            document.getElementById('calendarContainer').innerHTML = `
+                <div class="calendar">${html}</div>
+            `;
+        }
+        
+        // ====================================
+        // 日付をYYYY-MM-DD形式に変換
+        // ====================================
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+        
+        // ====================================
+        // エラー表示
+        // ====================================
+        function showError(message) {
+            document.getElementById('calendarContainer').innerHTML = `
+                <div class="error">
+                    <strong>エラー:</strong> ${message}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
